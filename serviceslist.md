@@ -34,7 +34,7 @@ You don't have to run everything. List the services you want in `services_enable
 | --- | --- | --- |
 | Nextcloud | `nextcloud.<yourdomain>` | Self-hosted file sync, calendar, and contacts. |
 | Syncthing | `sync.<yourdomain>` | Peer-to-peer file synchronisation. Also uses ports `22000/tcp+udp` and `21027/udp` for sync traffic. |
-| Filebrowser | `files.<yourdomain>` | Web file manager for browsing the server. |
+| Filebrowser | `files.<yourdomain>` | Web file manager for browsing the server. The project has ended, so new flaws stay open. |
 | n8n | `n8n.<yourdomain>` | Workflow automation and integrations. |
 | Code Server | `code.<yourdomain>` | VS Code in the browser. |
 | Sure | `sure.<yourdomain>` | Self-hosted personal finance and budgeting app. Runs its own PostgreSQL and Redis. |

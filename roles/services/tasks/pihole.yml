@@ -22,7 +22,8 @@
       FTLCONF_ntp_ipv4_active: "false"
       FTLCONF_ntp_ipv6_active: "false"
       FTLCONF_ntp_sync_active: "false"
-      # Extra dnsmasq lines separated by ";", e.g. "address=/app.example.com/192.168.1.10"
+      # Extra dnsmasq lines separated by ";", e.g. "local=/example.com/;address=/example.com/192.168.1.10".
+      # `address=` alone still sends AAAA lookups to the upstream servers.
       FTLCONF_misc_dnsmasq_lines: "{{ pihole_dnsmasq_lines | default('') }}"
     volumes:
       - "{{ docker_dir }}/pihole/etc-pihole:/etc/pihole"
