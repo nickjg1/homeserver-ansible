@@ -147,7 +147,7 @@
 - name: Create sure-web container (Rails/Puma UI)
   community.docker.docker_container:
     name: sure-web
-    image: ghcr.io/we-promise/sure:0.7.1-hotfix.1
+    image: ghcr.io/we-promise/sure:2026.12.9
     state: started
     restart_policy: unless-stopped
     security_opts:
@@ -171,6 +171,7 @@
       DB_PORT: "5432"
       REDIS_URL: "redis://:{{ sure_redis_password }}@sure-redis:6379/1"
       APP_DOMAIN: "sure.{{ domain }}"
+      POSTHOG_FEEDBACK_ENABLED: "false"   # stops the daily usage events Sure sends to its developers by default
       ONBOARDING_STATE: "closed"   # single-admin instance; blocks new self-signups (Setting::ONBOARDING_STATES)
     labels:
       traefik.enable: "true"
@@ -189,7 +190,7 @@
 - name: Create sure-worker container (Sidekiq)
   community.docker.docker_container:
     name: sure-worker
-    image: ghcr.io/we-promise/sure:0.7.1-hotfix.1
+    image: ghcr.io/we-promise/sure:2026.12.9
     command: bundle exec sidekiq
     state: started
     restart_policy: unless-stopped
@@ -214,3 +215,4 @@
       DB_PORT: "5432"
       REDIS_URL: "redis://:{{ sure_redis_password }}@sure-redis:6379/1"
       APP_DOMAIN: "sure.{{ domain }}"
+      POSTHOG_FEEDBACK_ENABLED: "false"   # stops the daily usage events Sure sends to its developers by default
