@@ -2,7 +2,7 @@
 - name: Create jellyfin container
   community.docker.docker_container:
     name: jellyfin
-    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls59
+    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls65
     state: started
     restart_policy: unless-stopped
     security_opts:
@@ -18,6 +18,10 @@
     networks:
       - name: homelab
     labels:
+      diun.watch_mode: "all"
+      diun.include_tags: '^\d+\.\d+ubu\d+-ls\d+$'
+      diun.sort_tags: "reverse"
+      diun.max_tags: "1"
       traefik.enable: "true"
       traefik.http.routers.jellyfin.entrypoints: "http"
       traefik.http.routers.jellyfin.rule: "Host(`jellyfin.{{ domain }}`)"

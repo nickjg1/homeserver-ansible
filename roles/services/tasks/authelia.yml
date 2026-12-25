@@ -3,7 +3,7 @@
   ansible.builtin.file:
     path: "{{ docker_dir }}/authelia/config"
     state: directory
-    mode: "0755"
+    mode: "0700"
     access_time: preserve
     modification_time: preserve
 
@@ -48,9 +48,9 @@
   ansible.builtin.template:
     src: authelia-configuration.yml.j2
     dest: "{{ docker_dir }}/authelia/config/configuration.yml"
-    mode: "0644"
-    owner: "{{ username }}"
-    group: "{{ username }}"
+    mode: "0600"
+    owner: root   # the image re-owns /config to root at every start
+    group: root
     # Never write an unparseable Authelia config (would break auth for every protected host).
     validate: "python3 -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1]))' %s"
     backup: true
@@ -70,15 +70,15 @@
             - dev
       ...
     dest: "{{ docker_dir }}/authelia/config/users_database.yml"
-    mode: "0644"
-    owner: "{{ username }}"
-    group: "{{ username }}"
+    mode: "0600"
+    owner: root   # the image re-owns /config to root at every start
+    group: root
   changed_when: false
 
 - name: Create authelia container
   community.docker.docker_container:
     name: authelia
-    image: authelia/authelia:4.39.20
+    image: authelia/authelia:4.39.28
     state: started
     restart_policy: unless-stopped
     security_opts:
@@ -92,7 +92,7 @@
       traefik.http.routers.authelia.rule: "Host(`auth.{{ domain }}`)"
       traefik.http.routers.authelia.entrypoints: "https"
       traefik.http.routers.authelia.tls: "true"
-      traefik.http.middlewares.authelia.forwardauth.address: "http://authelia:9091/api/verify?rd=https://auth.{{ domain }}"
+      traefik.http.middlewares.authelia.forwardauth.address: "http://authelia:9091/api/authz/forward-auth"
       traefik.http.middlewares.authelia.forwardauth.trustForwardHeader: "true"
       traefik.http.middlewares.authelia.forwardauth.authResponseHeaders: "Remote-User, Remote-Groups, Remote-Name, Remote-Email"
     exposed_ports:

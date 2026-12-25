@@ -2,23 +2,60 @@
 # MariaDB (a drop-in MySQL-compatible engine) via the LinuxServer image. All
 # state lives under a single /config mount. The container name "mariadb" doubles
 # as its hostname on the docker network and point Nextcloud's database host at it.
+- name: Create the private Nextcloud network
+  community.docker.docker_network:
+    name: nextcloud-internal
+    internal: true
+
 - name: Create mariadb container
   community.docker.docker_container:
     name: mariadb
-    image: lscr.io/linuxserver/mariadb:11.4.12-r0-ls220
+    image: lscr.io/linuxserver/mariadb:11.4.12-r0-ls224
     state: started
     restart_policy: unless-stopped
+    stop_timeout: 120
     security_opts:
       - "no-new-privileges:true"
     networks:
-      - name: homelab
+      - name: nextcloud-internal
+    # strict, or an older container keeps its homelab address
+    comparisons:
+      networks: strict
     volumes:
       - "{{ docker_dir }}/mariadb/config:/config"
     env:
-      PUID: "{{ puid | string }}"
-      PGID: "{{ pgid | string }}"
+      # Changing these on an existing install makes the image re-own the whole data directory.
+      PUID: "{{ mariadb_uid | default(puid) | string }}"
+      PGID: "{{ mariadb_gid | default(pgid) | string }}"
       TZ: "{{ timezone }}"
       MYSQL_ROOT_PASSWORD: "{{ mysql_password }}"
       MYSQL_DATABASE: "{{ username }}"
       MYSQL_USER: "{{ username }}"
       MYSQL_PASSWORD: "{{ mysql_password }}"
+
+- name: Wait until mariadb answers
+  # A restart during the first start would leave the database half created for good.
+  ansible.builtin.command: docker exec mariadb nc -z 127.0.0.1 3306
+  register: mariadb_up
+  until: mariadb_up.rc == 0
+  retries: 60
+  delay: 2
+  changed_when: false
+
+- name: Check for the generated mariadb config
+  ansible.builtin.stat:
+    path: "{{ docker_dir }}/mariadb/config/custom.cnf"
+  register: mariadb_cnf
+
+- name: Turn off the unused mariadb binary log
+  # The image's default config enables it, and 11.4 never purges it without a replica.
+  ansible.builtin.replace:
+    path: "{{ docker_dir }}/mariadb/config/custom.cnf"
+    regexp: '^(log_bin(?:_index)?\s*=.*)$'
+    replace: '#\1'
+  when: mariadb_cnf.stat.exists
+  register: mariadb_binlog
+
+- name: Restart mariadb to apply the config
+  ansible.builtin.command: docker restart -t 120 mariadb
+  when: mariadb_binlog is changed

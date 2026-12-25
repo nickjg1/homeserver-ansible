@@ -39,11 +39,15 @@
   ansible.builtin.file:
     path: "{{ docker_dir }}/traefik/data/acme.json"
     state: touch
+    modification_time: preserve
+    access_time: preserve
     owner: root
     group: root
     mode: "0600"
 
 - name: Create traefik.yml config file
+  # Traefik reads this file only at start; the container task below restarts on a change.
+  register: traefik_static_config
   ansible.builtin.copy:
     content: |
       api:
@@ -77,7 +81,9 @@
             names:
               CF-Connecting-IP: keep
               User-Agent: keep
-              Referer: keep
+          # URLs can carry session or share tokens
+          queryParameters:
+            defaultMode: drop
       providers:
         docker:
           # Read the Docker API via the read-only socket-proxy (GET-only), NOT the raw
@@ -167,9 +173,10 @@
 - name: Deploy traefik with docker container
   community.docker.docker_container:
     name: traefik
-    image: traefik:v3.7.13
+    image: traefik:v3.7.23
     restart_policy: unless-stopped
     state: started
+    restart: "{{ traefik_static_config is changed }}"
     security_opts:
       - no-new-privileges:true
     networks:

@@ -1,14 +1,21 @@
 #jinja2: trim_blocks:True, lstrip_blocks:True
 ---
 server:
-  host: 0.0.0.0
-  port: 9091
+  address: "tcp://0.0.0.0:9091/"
+  endpoints:
+    authz:
+      # Session cookie only. The default also tries every "Authorization: Basic" header as an Authelia login,
+      # which delays or rejects apps that use Basic logins of their own (Nextcloud clients, the Traefik dashboard).
+      forward-auth:
+        implementation: ForwardAuth
+        authn_strategies:
+          - name: CookieSession
 log:
   level: info
 theme: dark
-# This secret can also be set using the env variables AUTHELIA_JWT_SECRET_FILE
-jwt_secret: "{{ jwt_secret }}"
-default_redirection_url: "https://auth.{{ domain }}"
+identity_validation:
+  reset_password:
+    jwt_secret: "{{ jwt_secret }}"
 totp:
   issuer: authelia.com
 
@@ -55,7 +62,9 @@ session:
   secret: "{{ authelia_session_secret }}"
   expiration: 10800  # 3 hours
   inactivity: 300  # 5 minutes
-  domain: "{{ domain }}"  # Should match whatever your root protected domain is
+  cookies:
+    - domain: "{{ domain }}"
+      authelia_url: "https://auth.{{ domain }}"
 
 regulation:
   max_retries: 3

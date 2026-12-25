@@ -2,7 +2,7 @@
 - name: Create homeassistant container
   community.docker.docker_container:
     name: homeassistant
-    image: lscr.io/linuxserver/homeassistant:2026.6.0-ls218
+    image: lscr.io/linuxserver/homeassistant:2026.12.3-ls277
     env:
       PUID: "{{ puid | string }}"
       PGID: "{{ pgid | string }}"
@@ -17,5 +17,8 @@
     volumes:
       - "{{ docker_dir }}/homeassistant/config:/config"
     restart_policy: unless-stopped
+    stop_timeout: 60   # the recorder needs longer than docker's 10 s to close its database
+    security_opts:
+      - "no-new-privileges:true"
     labels:
       traefik.enable: "false"

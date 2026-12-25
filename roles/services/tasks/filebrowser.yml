@@ -1,5 +1,7 @@
 ---
-# filebrowser/filebrowser:v2.57.1 changed its image layout. Entrypoint is now
+# v2.63.23 is the last release: upstream archived the project, so later advisories stay
+# unfixed. Keep it behind Authelia, or remove `filebrowser` from services_enabled.
+# Since v2.57.1 the image has a new layout. Entrypoint is now
 # `tini -- /init.sh`, which seeds /config/settings.json from /defaults and execs
 # `filebrowser --config=/config/settings.json`. The default settings.json is:
 #   {"port":80,"baseURL":"","address":"","log":"stdout",
@@ -24,7 +26,7 @@
 - name: Create file browser container
   community.docker.docker_container:
     name: filebrowser
-    image: filebrowser/filebrowser:v2.57.1
+    image: filebrowser/filebrowser:v2.63.23
     user: "{{ puid }}:{{ pgid }}"
     state: started
     networks:
@@ -34,6 +36,11 @@
       - "{{ docker_dir }}/filebrowser/config:/config"
       - "{{ docker_dir }}/filebrowser/database:/database"
     restart_policy: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/healthcheck.sh"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
     security_opts:
       - no-new-privileges:true
     labels:

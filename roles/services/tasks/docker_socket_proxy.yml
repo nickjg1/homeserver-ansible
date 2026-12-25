@@ -25,7 +25,9 @@
 - name: Create docker-socket-proxy container
   community.docker.docker_container:
     name: docker-socket-proxy
-    image: tecnativa/docker-socket-proxy:0.3.0
+    # Tag plus digest: Diun watches the tag. The module then reports "changed" on every run
+    # without recreating the container.
+    image: tecnativa/docker-socket-proxy:3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78
     state: started
     restart_policy: unless-stopped
     networks:
@@ -35,6 +37,8 @@
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
     security_opts:
       - "no-new-privileges:true"
+    labels:
+      diun.watch_mode: "tag"
     env:
       # GET-only allowlist — exactly what Traefik (containers/networks/events), diun
       # (containers/images) and homarr (containers) need to read; everything else (and

@@ -2,7 +2,7 @@
 - name: Create portainer container
   community.docker.docker_container:
     name: portainer
-    image: portainer/portainer-ce@sha256:d27f76194b719bfe2a34779d51798a7adf02510cfba69ebcb538267f75aa4f47  # portainer-ce 2.x
+    image: portainer/portainer-ce:2.45.6
     state: started
     restart_policy: unless-stopped
     volumes:

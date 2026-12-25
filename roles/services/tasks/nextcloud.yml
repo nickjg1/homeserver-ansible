@@ -1,14 +1,20 @@
 ---
+- name: Create the private Nextcloud network
+  community.docker.docker_network:
+    name: nextcloud-internal
+    internal: true
+
 - name: Create nextcloud container
   community.docker.docker_container:
     name: nextcloud
-    image: lscr.io/linuxserver/nextcloud:35.0.2-ls459
+    image: lscr.io/linuxserver/nextcloud:35.0.4-ls9
     restart_policy: unless-stopped
     security_opts:
       - "no-new-privileges:true"
     state: started
     networks:
       - name: homelab
+      - name: nextcloud-internal
     env:
       PUID: "{{ puid | string }}"
       PGID: "{{ pgid | string }}"
@@ -29,6 +35,28 @@
       traefik.http.routers.nextcloud-secure.middlewares: "authelia@docker"
       traefik.http.services.nextcloud.loadbalancer.server.port: "80"
       traefik.docker.network: "homelab"
+
+- name: Wait for nextcloud to finish preparing its config folder
+  # The image only seeds an empty folder (CAN_INSTALL included) and writes config.php last.
+  ansible.builtin.wait_for:
+    path: "{{ docker_dir }}/nextcloud/config/www/nextcloud/config/config.php"
+    timeout: 900
+
+- name: Tell nextcloud which proxies to trust for the visitor address
+  # The image's nginx already turns the peer into the Cloudflare edge address, so Traefik alone
+  # is not enough: without these ranges all visitors share the edge's login limit.
+  ansible.builtin.copy:
+    dest: "{{ docker_dir }}/nextcloud/config/www/nextcloud/config/proxies.config.php"
+    owner: "{{ puid }}"
+    group: "{{ pgid }}"
+    mode: "0640"
+    content: |
+      <?php
+      $CONFIG = [
+        'trusted_proxies' => ['{{ (nextcloud_trusted_proxies + cloudflare_ipv4) | join("', '") }}'],
+        'forwarded_for_headers' => ['HTTP_X_FORWARDED_FOR', 'HTTP_CF_CONNECTING_IP'],
+      ];
+
 - name: Check for the generated nextcloud nginx site config
   ansible.builtin.stat:
     path: "{{ docker_dir }}/nextcloud/config/nginx/site-confs/default.conf"

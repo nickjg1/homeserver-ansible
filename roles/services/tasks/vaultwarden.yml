@@ -2,7 +2,7 @@
 - name: Create vaultwarden container
   community.docker.docker_container:
     name: vaultwarden
-    image: vaultwarden/server:1.37.5
+    image: vaultwarden/server:1.38.0
     state: started
     restart_policy: unless-stopped
     security_opts:
@@ -19,6 +19,9 @@
       # user later, flip INVITATIONS_ALLOWED true (or toggle in /admin), invite, then flip back.
       SIGNUPS_ALLOWED: "false"
       INVITATIONS_ALLOWED: "false"
+      # Behind Cloudflare the visitor address is in this header; without it every failed login
+      # counts against the proxy. Only safe when ports 80 and 443 accept Cloudflare only.
+      IP_HEADER: "CF-Connecting-IP"
     labels:
       traefik.enable: "true"
       traefik.http.routers.vault.entrypoints: "http"

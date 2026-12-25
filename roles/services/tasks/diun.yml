@@ -9,7 +9,7 @@
 - name: Create diun container
   community.docker.docker_container:
     name: diun
-    image: crazymax/diun:4.33.0
+    image: crazymax/diun:4.34.0
     state: started
     restart_policy: unless-stopped
     security_opts:
@@ -22,6 +22,12 @@
       # Check once a day at 06:00; change cron as you like.
       DIUN_WATCH_SCHEDULE: "0 6 * * *"
       DIUN_WATCH_FIRSTCHECKNOTIF: "false"
+      # Images are pinned to exact tags, so watching only that tag would never report anything.
+      # semver mode announces the newest stable version of each image instead. Containers whose
+      # tags are not x.y.z carry their own diun.* labels.
+      DIUN_DEFAULTS_WATCHMODE: "semver"
+      DIUN_DEFAULTS_SORTTAGS: "semver"
+      DIUN_DEFAULTS_MAXTAGS: "1"
       DIUN_PROVIDERS_DOCKER: "true"
       # SECURITY: reach Docker via the read-only socket proxy instead of mounting the raw
       # socket (diun only needs to READ container/image info). GET-only, no escape surface.

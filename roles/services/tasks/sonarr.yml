@@ -2,7 +2,7 @@
 - name: Create sonarr container
   community.docker.docker_container:
     name: sonarr
-    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls4
+    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls10
     state: started
     restart_policy: unless-stopped
     security_opts:
@@ -18,6 +18,10 @@
     networks:
       - name: homelab
     labels:
+      diun.watch_mode: "all"
+      diun.include_tags: '^\d+\.\d+\.\d+\.\d+-ls\d+$'
+      diun.sort_tags: "reverse"
+      diun.max_tags: "1"
       traefik.enable: "true"
       traefik.http.routers.sonarr.entrypoints: "http"
       traefik.http.routers.sonarr.rule: "Host(`sonarr.{{ domain }}`)"

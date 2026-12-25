@@ -27,7 +27,9 @@
       - "/:/mnt/host:ro"
     # Set `dashdot_network_interface` (e.g. "eth0") to graph the host NIC; without it
     # dashdot only sees its own container interface.
-    env: "{{ {'DASHDOT_ACCEPT_OOKLA_EULA': 'true'} | combine({'DASHDOT_USE_NETWORK_INTERFACE': dashdot_network_interface} if dashdot_network_interface is defined else {}) }}"
+    # The defaults run a full-speed internet test every 4 hours (about 9 GB a day) and poll every
+    # second, about 900 new processes a minute, even when no browser has the page open.
+    env: "{{ {'DASHDOT_ACCEPT_OOKLA_EULA': 'true', 'DASHDOT_SPEED_TEST_INTERVAL_CRON': dashdot_speedtest_cron | default('30 9 * * 0'), 'DASHDOT_CPU_POLL_INTERVAL': '10000', 'DASHDOT_RAM_POLL_INTERVAL': '10000', 'DASHDOT_NETWORK_POLL_INTERVAL': '10000', 'DASHDOT_GPU_POLL_INTERVAL': '10000'} | combine({'DASHDOT_USE_NETWORK_INTERFACE': dashdot_network_interface} if dashdot_network_interface is defined else {}) }}"
     labels:
       traefik.enable: "true"
       traefik.http.routers.dash.entrypoints: "http"
