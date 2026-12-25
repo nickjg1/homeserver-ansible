@@ -4,6 +4,7 @@
     update_cache: yes
     upgrade: yes
     autoremove: yes
+  when: system_upgrade | default(false) | bool
 
 - name: Check if reboot required
   stat:
@@ -13,7 +14,14 @@
 - name: Reboot if required
   reboot:
     msg: Rebooting due to a kernel update
-  when: reboot_required_file.stat.exists
+  when:
+    - system_upgrade | default(false) | bool
+    - reboot_required_file.stat.exists
+
+- name: Refresh the package index
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
 
 - name: Install packages
   package:
@@ -38,10 +46,13 @@
     path: /etc/systemd/resolved.conf
     regexp: "^#DNSStubListener=yes"
     line: "DNSStubListener=no"
+  register: resolved_conf
 
 - name: Create symbolic link
   shell: sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
 
-- name: Reboot the server
-  ansible.builtin.reboot:
-    msg: "Rebooting server to free port"
+- name: Restart systemd-resolved to release port 53
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    state: restarted
+  when: resolved_conf is changed
