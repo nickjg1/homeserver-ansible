@@ -1,0 +1,19 @@
+name: lint
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install "ansible-core>=2.22,<2.23" "ansible-lint==26.11.1"
+      - run: ansible-galaxy install -r requirements.yml
+      - run: ansible-playbook -i hosts/hosts.example run.yml --syntax-check
+      - run: ansible-lint --profile min roles run.yml
