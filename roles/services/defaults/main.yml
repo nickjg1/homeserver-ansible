@@ -20,6 +20,9 @@ cloudflare_ipv4:
 # Docker networks Traefik reaches nextcloud from. Narrow this if your LAN uses 172.16.0.0/12.
 nextcloud_trusted_proxies: ["172.16.0.0/12"]
 
+# true lets Homarr list containers through the read-only proxy, environment variables included.
+homarr_docker_access: false
+
 # Services to deploy, in dependency order. Override in group_vars/all/local.yml to run a subset.
 services_enabled:
   - authelia
