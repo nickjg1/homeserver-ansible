@@ -64,3 +64,17 @@ shell: /usr/bin/fish
 # docker_socket_proxy_published_ports: ["127.0.0.1:2375:2375"]
 # Host NIC that dashdot graphs (it runs as nobody and cannot auto-detect it):
 # dashdot_network_interface: "eth0"
+
+# Pi-hole (optional)
+# pihole_upstreams: "1.1.1.1;9.9.9.9"
+# pihole_dnsmasq_lines: "address=/app.example.com/192.168.1.10"
+
+# Services to deploy (defaults in roles/services/defaults/main.yml)
+# services_enabled: [authelia, docker_socket_proxy, traefik, jellyfin]
+
+# Other optional settings and their defaults
+# system_upgrade: false                    # true also upgrades all system packages during a run
+# dashdot_speedtest_cron: "30 9 * * 0"     # weekly; every run is a full-speed internet test
+# mariadb_uid / mariadb_gid                # only for an existing install with a different file owner
+# nextcloud_trusted_proxies: ["172.16.0.0/12"]
+# cloudflare_ipv4: [...]                   # published Cloudflare ranges, see roles/services/defaults/main.yml

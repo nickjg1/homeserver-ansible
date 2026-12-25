@@ -77,7 +77,8 @@ connections.
 
 ### WireGuard
 
-Open `https://wg.<yourdomain>` (wg-easy) and log in with `wg_password`. Add a
+Open `https://wg.<yourdomain>` (wg-easy) and log in with the password behind
+`wg_password_hash`. Add a
 client to generate a config or QR code. For remote access to work, forward
 `51820/udp` on your router to the server.
 
@@ -173,7 +174,7 @@ These playbooks change the SSH port to **69** as part of hardening. Connect with
 ssh -p 69 <user>@<server>
 ```
 
-The port is set by the `ssh_port` variable in `group_vars/all/vars.yml` if you
+The port is set by the `security_ssh_port` variable in `group_vars/all/vars.yml` if you
 want to change it.
 
 ### Transmission won't connect / no downloads
