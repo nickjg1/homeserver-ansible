@@ -2,7 +2,7 @@
 # Read-only Docker-socket proxy (tecnativa/docker-socket-proxy).
 #
 # Lets containers that only need to READ the Docker API (Traefik = route discovery,
-# diun = image-update watch, homarr = container-status widget) reach it WITHOUT
+# diun = image-update watch, homarr = optional container list) reach it WITHOUT
 # bind-mounting the raw /var/run/docker.sock — which is host-root-equivalent (write/exec
 # access = container escape). This proxy is the ONLY non-management thing that mounts the
 # real socket (read-only); it exposes a scoped, GET-only TCP API (port 2375) and DENIES
@@ -15,9 +15,9 @@
 # Not published to the host unless `docker_socket_proxy_published_ports` is set (e.g.
 # ["127.0.0.1:2375:2375"] for a host-side health check).
 #
-# Consumers (Traefik, diun, homarr) point at  tcp://docker-socket-proxy:2375 . Portainer
-# deliberately keeps the raw socket (it needs write access for management; gated behind
-# the SSO portal, not publicly exposed).
+# Consumers (Traefik, diun, and homarr with `homarr_docker_access: true`) point at
+# tcp://docker-socket-proxy:2375 . Portainer deliberately keeps the raw socket (it needs
+# write access for management; gated behind the SSO portal, not publicly exposed).
 - name: Create socket-proxy network
   community.docker.docker_network:
     name: socket-proxy
@@ -25,7 +25,9 @@
 - name: Create docker-socket-proxy container
   community.docker.docker_container:
     name: docker-socket-proxy
-    image: tecnativa/docker-socket-proxy:0.3.0
+    # Tag plus digest: Diun watches the tag. The module then reports "changed" on every run
+    # without recreating the container.
+    image: tecnativa/docker-socket-proxy:3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78
     state: started
     restart_policy: unless-stopped
     networks:
@@ -35,6 +37,8 @@
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
     security_opts:
       - "no-new-privileges:true"
+    labels:
+      diun.watch_mode: "tag"
     env:
       # GET-only allowlist — exactly what Traefik (containers/networks/events), diun
       # (containers/images) and homarr (containers) need to read; everything else (and

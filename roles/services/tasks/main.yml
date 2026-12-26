@@ -1,36 +1,6 @@
 - name: Deploy docker apps
   ansible.builtin.include_tasks: "roles/services/tasks/{{ item }}.yml"
-  loop:
-    - authelia
-    - docker_socket_proxy   # read-only socket proxy; MUST be created before its consumers (traefik, homarr, diun)
-    - traefik
-    - code_server
-    - dashdot
-    - duplicati
-    - filebrowser
-    - guacamole
-    - homarr
-    - homeassistant
-    - jellyfin
-    - seerr
-    - monitoring
-    - mariadb
-    - n8n
-    - nextcloud
-    - pihole
-    - portainer
-    - prowlarr
-    - radarr
-    - requestrr
-    - sonarr
-    - sure
-    - syncthing
-    - unmanic
-    - uptime_kuma
-    - transmission
-    - vaultwarden
-    - diun         # notify-only image update watcher
-    - wireguard
-    - minecraft
+  loop: "{{ services_enabled }}"
 
 - include_tasks: finalcheck.yml
+  when: "'traefik' in services_enabled and 'authelia' in services_enabled"

@@ -35,16 +35,25 @@
     - "{{ docker_dir }}/sure/db"
     - "{{ docker_dir }}/sure/redis"
 
+# The database and redis are only reachable by Sure itself.
+- name: Create the private Sure network
+  community.docker.docker_network:
+    name: sure-internal
+    internal: true
+
 - name: Create sure-db container (PostgreSQL)
   community.docker.docker_container:
     name: sure-db
-    image: postgres:16.14
+    image: postgres:16.16
     state: started
     restart_policy: unless-stopped
     security_opts:
       - "no-new-privileges:true"
     networks:
-      - name: homelab
+      - name: sure-internal
+    # strict, or an older container keeps its homelab address
+    comparisons:
+      networks: strict
     volumes:
       - "{{ docker_dir }}/sure/db:/var/lib/postgresql/data"
     env:
@@ -53,34 +62,46 @@
       POSTGRES_DB: "sure_production"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sure_user -d sure_production"]
-      interval: 10s
+      interval: 60s
       timeout: 5s
-      retries: 5
-      start_period: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    labels:
+      diun.watch_mode: "all"
+      diun.include_tags: '^16\.\d+$'
+      diun.sort_tags: "semver"
+      diun.max_tags: "1"
 
 - name: Create sure-redis container
   community.docker.docker_container:
     name: sure-redis
     image: redis:7.4-alpine
-    # Require a password: sure-redis sits on the shared homelab network, so without auth
-    # any other container could read/write Sure's cache + Sidekiq queues. Consumers
-    # (sure-web, sure-worker) authenticate via the password in their REDIS_URL.
+    # Second layer behind the private network. Consumers use the password in REDIS_URL.
     command: ["redis-server", "--requirepass", "{{ sure_redis_password }}"]
     state: started
     restart_policy: unless-stopped
     security_opts:
       - "no-new-privileges:true"
     networks:
-      - name: homelab
+      - name: sure-internal
+    # strict, or an older container keeps its homelab address
+    comparisons:
+      networks: strict
     volumes:
       - "{{ docker_dir }}/sure/redis:/data"
+    env:
+      REDISCLI_AUTH: "{{ sure_redis_password }}"   # keeps the password out of the health check
     healthcheck:
-      # Must authenticate now — a bare `redis-cli ping` returns NOAUTH and would mark
-      # the container unhealthy.
-      test: ["CMD", "redis-cli", "-a", "{{ sure_redis_password }}", "ping"]
-      interval: 10s
+      # Look for PONG: without auth redis-cli prints NOAUTH and still exits 0.
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 60s
       timeout: 5s
-      retries: 5
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    labels:
+      diun.watch_mode: "tag"
 
 - name: Wait for sure-db to accept connections
   ansible.builtin.command: docker exec sure-db pg_isready -U sure_user -d sure_production
@@ -90,18 +111,54 @@
   delay: 2
   changed_when: false
 
+- name: Ensure Sure initializer directory exists
+  ansible.builtin.file:
+    path: "{{ docker_dir }}/sure/initializers"
+    state: directory
+    owner: "{{ username }}"
+    group: "{{ username }}"
+    mode: "0755"
+
+- name: Pin the Yahoo Finance user agent
+  # Yahoo answers 429 to three of the five browser user agents Sure picks from at random
+  # (we-promise/sure issue 4103), which fails price syncs and health checks.
+  # Drop this file and its mounts once that is fixed upstream.
+  ansible.builtin.copy:
+    dest: "{{ docker_dir }}/sure/initializers/zz_yahoo_user_agent.rb"
+    owner: "{{ username }}"
+    group: "{{ username }}"
+    mode: "0644"
+    content: |
+      Rails.application.config.to_prepare do
+        Provider::YahooFinance.class_eval do
+          private def random_user_agent = "Mozilla/5.0"
+        end
+      end
+
+- name: Keep credentials out of Sure's request log
+  ansible.builtin.copy:
+    dest: "{{ docker_dir }}/sure/initializers/zz_filter_log_headers.rb"
+    owner: "{{ username }}"
+    group: "{{ username }}"
+    mode: "0644"
+    content: |
+      Logtail::Integrations::Rack::HTTPEvents.http_header_filters = %w[Authorization X-Api-Key Cookie]
+
 - name: Create sure-web container (Rails/Puma UI)
   community.docker.docker_container:
     name: sure-web
-    image: ghcr.io/we-promise/sure:0.7.1-hotfix.1
+    image: ghcr.io/we-promise/sure:2026.12.9
     state: started
     restart_policy: unless-stopped
     security_opts:
       - "no-new-privileges:true"
     networks:
       - name: homelab
+      - name: sure-internal
     volumes:
       - "{{ docker_dir }}/sure/storage:/rails/storage"
+      - "{{ docker_dir }}/sure/initializers/zz_yahoo_user_agent.rb:/rails/config/initializers/zz_yahoo_user_agent.rb:ro"
+      - "{{ docker_dir }}/sure/initializers/zz_filter_log_headers.rb:/rails/config/initializers/zz_filter_log_headers.rb:ro"
     env:
       SELF_HOSTED: "true"
       RAILS_FORCE_SSL: "false"
@@ -114,6 +171,7 @@
       DB_PORT: "5432"
       REDIS_URL: "redis://:{{ sure_redis_password }}@sure-redis:6379/1"
       APP_DOMAIN: "sure.{{ domain }}"
+      POSTHOG_FEEDBACK_ENABLED: "false"   # stops the daily usage events Sure sends to its developers by default
       ONBOARDING_STATE: "closed"   # single-admin instance; blocks new self-signups (Setting::ONBOARDING_STATES)
     labels:
       traefik.enable: "true"
@@ -132,7 +190,7 @@
 - name: Create sure-worker container (Sidekiq)
   community.docker.docker_container:
     name: sure-worker
-    image: ghcr.io/we-promise/sure:0.7.1-hotfix.1
+    image: ghcr.io/we-promise/sure:2026.12.9
     command: bundle exec sidekiq
     state: started
     restart_policy: unless-stopped
@@ -140,8 +198,11 @@
       - "no-new-privileges:true"
     networks:
       - name: homelab
+      - name: sure-internal
     volumes:
       - "{{ docker_dir }}/sure/storage:/rails/storage"
+      - "{{ docker_dir }}/sure/initializers/zz_yahoo_user_agent.rb:/rails/config/initializers/zz_yahoo_user_agent.rb:ro"
+      - "{{ docker_dir }}/sure/initializers/zz_filter_log_headers.rb:/rails/config/initializers/zz_filter_log_headers.rb:ro"
     env:
       SELF_HOSTED: "true"
       RAILS_FORCE_SSL: "false"
@@ -154,3 +215,4 @@
       DB_PORT: "5432"
       REDIS_URL: "redis://:{{ sure_redis_password }}@sure-redis:6379/1"
       APP_DOMAIN: "sure.{{ domain }}"
+      POSTHOG_FEEDBACK_ENABLED: "false"   # stops the daily usage events Sure sends to its developers by default

@@ -6,6 +6,7 @@ group_vars/all/local.yml
 hosts/hosts
 
 # Ansible noise
+.ansible/
 *.retry
 .vault_pass
 

@@ -38,10 +38,10 @@ $EDITOR group_vars/all/local.yml                 # host-specific, non-secret
 ansible-vault create group_vars/all/vault.yml    # secrets
 cp hosts/hosts.example hosts/hosts && $EDITOR hosts/hosts
 
-# 3. Remove any services you don't want from roles/services/tasks/main.yml
+# 3. Pick the services you want: copy services_enabled from roles/services/defaults/main.yml to local.yml
 
 # 4. Run it
-ansible-playbook run.yml -K --ask-vault-pass
+ansible-playbook run.yml -K --ask-vault-pass -e system_upgrade=true
 ```
 
 The rest of this README explains each step in detail.
@@ -103,8 +103,9 @@ cp hosts/hosts.example hosts/hosts
 $EDITOR hosts/hosts
 ```
 
-Extra packages can be added in `group_vars/all/vars.yml`, and any unwanted
-services can be removed from `roles/services/tasks/main.yml`. See
+Extra packages can be added in `group_vars/all/vars.yml`. Choose the services to
+run with `services_enabled` (defaults in `roles/services/defaults/main.yml`,
+override in `local.yml`). See
 [variable help](variablehelp.md) for a description of every variable and how to
 generate the secrets.
 
@@ -113,7 +114,7 @@ generate the secrets.
 Run this command, then enter your sudo password and vault password when prompted:
 
 ```bash
-ansible-playbook run.yml -K --ask-vault-pass
+ansible-playbook run.yml -K --ask-vault-pass -e system_upgrade=true
 ```
 
 ### Optional: skip the vault password prompt

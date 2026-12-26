@@ -2,7 +2,7 @@
 - name: Create transmission container
   community.docker.docker_container:
     name: transmission
-    image: haugene/transmission-openvpn:5.4.1
+    image: haugene/transmission-openvpn:5.5.2
     restart_policy: unless-stopped
     security_opts:
       - "no-new-privileges:true"
@@ -13,9 +13,11 @@
       - "/dev/net/tun"
     sysctls:
       "net.ipv6.conf.all.disable_ipv6": "0"
-    ports:
-      - "9091:9091"
-      - "8888:8888"
+    # Nothing is published: 9091 has no login, so only Traefik (behind SSO) and the *arr apps
+    # on the docker network may reach it. strict, or an older container keeps its ports.
+    published_ports: []
+    comparisons:
+      published_ports: strict
     volumes:
       - "{{ docker_dir }}/transmission/config:/config"
       - "{{ data_dir }}/media:/data"

@@ -30,10 +30,9 @@
   file:
     path: "/home/{{ username }}"
     state: directory
-    mode: 0755
+    mode: "0750"
     owner: "{{ username }}"
     group: "{{ username }}"
-    recurse: yes
 
 - name: Allow '{{ sudo_group }}' group to have passwordless sudo
   lineinfile:
@@ -47,6 +46,19 @@
   user:
     name: "{{ username }}"
     shell: "{{ shell }}"
+
+- name: Create the fish config folder
+  # lineinfile would create the missing parents as root.
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ username }}"
+    group: "{{ username }}"
+    mode: "0755"
+  loop:
+    - "/home/{{ username }}/.config"
+    - "/home/{{ username }}/.config/fish"
+  when: '"fish" in shell'
 
 - name: Disable fish greeting
   lineinfile:

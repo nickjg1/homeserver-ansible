@@ -18,6 +18,10 @@
     networks:
       - name: homelab
     labels:
+      diun.watch_mode: "all"
+      diun.include_tags: '^\d+\.\d+\.\d+\.\d+-ls\d+$'
+      diun.sort_tags: "reverse"
+      diun.max_tags: "1"
       traefik.enable: "true"
       traefik.http.routers.radarr.entrypoints: "http"
       traefik.http.routers.radarr.rule: "Host(`radarr.{{ domain }}`)"

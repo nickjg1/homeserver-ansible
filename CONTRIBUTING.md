@@ -26,7 +26,7 @@ Open an issue describing the problem. Helpful details include:
 4. Never commit secrets or host-specific values. All secrets belong in the
    gitignored, encrypted `group_vars/all/vault.yml`, and host-specific values in
    `group_vars/all/local.yml`. Double-check your diff before pushing.
-5. If you add a service, also add it to `roles/services/tasks/main.yml`, document
+5. If you add a service, also add it to `services_enabled` in `roles/services/defaults/main.yml`, document
    it in [serviceslist.md](serviceslist.md), and note any required variables in
    [variablehelp.md](variablehelp.md).
 

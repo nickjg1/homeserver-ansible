@@ -4,8 +4,9 @@ These playbooks deploy the services below. Unless noted otherwise, each one is
 served over HTTPS through Traefik at `https://<subdomain>.<yourdomain>` and sits
 behind Authelia for authentication.
 
-You don't have to run everything. Remove any service you don't want from
-`roles/services/tasks/main.yml` before running the playbook.
+You don't have to run everything. List the services you want in `services_enabled`
+(`group_vars/all/local.yml`) before running the playbook. The defaults are in
+`roles/services/defaults/main.yml`.
 
 ## Reverse proxy and authentication
 
@@ -33,7 +34,7 @@ You don't have to run everything. Remove any service you don't want from
 | --- | --- | --- |
 | Nextcloud | `nextcloud.<yourdomain>` | Self-hosted file sync, calendar, and contacts. |
 | Syncthing | `sync.<yourdomain>` | Peer-to-peer file synchronisation. Also uses ports `22000/tcp+udp` and `21027/udp` for sync traffic. |
-| Filebrowser | `files.<yourdomain>` | Web file manager for browsing the server. |
+| Filebrowser | `files.<yourdomain>` | Web file manager for browsing the server. The project has ended, so new flaws stay open. |
 | n8n | `n8n.<yourdomain>` | Workflow automation and integrations. |
 | Code Server | `code.<yourdomain>` | VS Code in the browser. |
 | Sure | `sure.<yourdomain>` | Self-hosted personal finance and budgeting app. Runs its own PostgreSQL and Redis. |
@@ -53,7 +54,7 @@ You don't have to run everything. Remove any service you don't want from
 
 | Service | URL | Description |
 | --- | --- | --- |
-| Pi-hole + Unbound | `pihole.<yourdomain>` | Network-wide ad blocking and a recursive DNS resolver. Serves DNS on port `53`. |
+| Pi-hole | `pihole.<yourdomain>` | Network-wide ad blocking. Forwards to public DNS servers (`pihole_upstreams`) and serves DNS on port `53`. |
 | WireGuard | `wg.<yourdomain>` | VPN server (wg-easy) for secure remote access to your network. Tunnel listens on `51820/udp`. |
 
 ## Security

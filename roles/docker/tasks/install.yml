@@ -26,6 +26,25 @@
     state: present
   when: ansible_distribution in ["Ubuntu", "Debian"]
 
+- name: Create the Docker settings directory
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Before the package, so a fresh install reads it on first start. No live-restore: with it on,
+# dockerd skips stopping containers at shutdown and a host reboot kills databases uncleanly.
+- name: Limit container log size
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Install docker
   ansible.builtin.package:
     name: "{{ docker_packages }}"

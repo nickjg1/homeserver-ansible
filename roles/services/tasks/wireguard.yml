@@ -28,6 +28,7 @@
     networks:
       - name: homelab
     labels:
+      diun.watch_mode: "tag"   # digest-pinned; semver mode cannot parse it
       traefik.enable: "true"
       traefik.http.routers.wg.entrypoints: "http"
       traefik.http.routers.wg.rule: "Host(`wg.{{ domain }}`)"

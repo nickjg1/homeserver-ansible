@@ -4,7 +4,7 @@
     state: directory
     owner: "{{ username }}"
     group: "{{ username }}"
-    mode: "0755"
+    mode: "0750"
 
 - name: Create data directory
   ansible.builtin.file:
@@ -39,6 +39,7 @@
     - "{{ docker_dir }}/homeassistant"
     - "{{ docker_dir }}/jellyfin"
     - "{{ docker_dir }}/seerr"
+    - "{{ docker_dir }}/seerr/config"
     - "{{ docker_dir }}/minecraft"
     - "{{ docker_dir }}/monitoring"
     - "{{ docker_dir }}/mariadb"

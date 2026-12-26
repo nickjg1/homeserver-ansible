@@ -2,26 +2,36 @@
 - name: Create pihole container
   community.docker.docker_container:
     name: pihole
-    image: cbcrowe/pihole-unbound:2024.03.2
+    image: pihole/pihole:2026.12.0
     state: started
     restart_policy: unless-stopped
-    networks_cli_compatible: yes
+    # The image's own check starts pihole-FTL each time just to read the port.
+    healthcheck:
+      test: ["CMD", "dig", "+short", "+norecurse", "+retry=0", "@127.0.0.1", "pi.hole"]
+      interval: 1m
+      timeout: 5s
+      retries: 3
     env:
-      PUID: "{{ puid | string }}"
-      PGID: "{{ pgid | string }}"
       TZ: "{{ timezone }}"
-      WEBPASSWORD: "{{pihole_password}}"
+      # FTLCONF_* settings are read-only in the web page, so this file stays the source of truth.
+      FTLCONF_webserver_api_password: "{{ pihole_password }}"
+      FTLCONF_dns_listeningMode: "ALL"   # clients arrive through the docker bridge
+      FTLCONF_dns_upstreams: "{{ pihole_upstreams | default('1.1.1.1;9.9.9.9') }}"
+      FTLCONF_database_maxDBdays: "90"
+      # The host already keeps time.
+      FTLCONF_ntp_ipv4_active: "false"
+      FTLCONF_ntp_ipv6_active: "false"
+      FTLCONF_ntp_sync_active: "false"
+      # Extra dnsmasq lines separated by ";", e.g. "local=/example.com/;address=/example.com/192.168.1.10".
+      # `address=` alone still sends AAAA lookups to the upstream servers.
+      FTLCONF_misc_dnsmasq_lines: "{{ pihole_dnsmasq_lines | default('') }}"
     volumes:
-      - "{{ docker_dir }}/pihole/config:/config"
-      - "{{ data_dir }}/pihole:/etc/dnsmasq.d"
+      - "{{ docker_dir }}/pihole/etc-pihole:/etc/pihole"
     networks:
       - name: homelab
     ports:
       - "53:53/tcp"
       - "53:53/udp"
-      - "853:853"
-    capabilities:
-      - NET_ADMIN
     labels:
       traefik.enable: "true"
       traefik.http.routers.pihole.entrypoints: "http"

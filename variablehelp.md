@@ -81,7 +81,12 @@ docker run authelia/authelia:latest authelia crypto hash generate argon2 --passw
 `vaultwarden_admin_argon2id_pass`: Use the command above to generate a hashed
 password. Do not reuse passwords.
 
-`wg_password`: The password to log in to your WireGuard client.
+`wg_password_hash`: A bcrypt hash of the password for the WireGuard web page.
+Generate it with:
+
+```bash
+docker run --rm ghcr.io/wg-easy/wg-easy:14 wgpw '<password>'
+```
 
 `codeserver_password`: The password to log in to your code-server client.
 
@@ -95,6 +100,9 @@ one with `openssl rand -hex 64`.
 `sure_postgres_password`: The password for Sure's dedicated PostgreSQL database.
 Generate one with `openssl rand -hex 24`.
 
+`sure_redis_password`: The password for Sure's Redis. Generate one with
+`openssl rand -hex 24` (hex avoids escaping problems in the Redis URL).
+
 `vpn_username`: The username for your VPN service.
 
 `vpn_password`: The password for your VPN service.
@@ -105,3 +113,6 @@ secret. Subscribe to it in the ntfy app to receive notifications.
 
 `homarr_encryption_key`: A 32-byte hex key for Homarr's at-rest encryption.
 Generate one with `openssl rand -hex 32`.
+
+Optional settings and their defaults are listed at the end of
+`group_vars/all/vars.yml.example`.
