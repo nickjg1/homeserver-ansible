@@ -2,7 +2,7 @@
 - name: Create transmission container
   community.docker.docker_container:
     name: transmission
-    image: haugene/transmission-openvpn:5.5.2
+    image: haugene/transmission-openvpn:5.5.3
     restart_policy: unless-stopped
     security_opts:
       - "no-new-privileges:true"
